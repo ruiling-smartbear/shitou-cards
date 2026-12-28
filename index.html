@@ -1,0 +1,102 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>石头 · Hold Dear</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef5ff;color:#123f95;font:15px "PingFang SC",sans-serif;background-image:linear-gradient(90deg,#c9def751 1px,transparent 1px),linear-gradient(#c9def751 1px,transparent 1px);background-size:32px 32px}
+header,main,section,.row,button{display:flex;align-items:center}header{justify-content:space-between;padding:22px 5vw}#logo{width:172px}button,input,textarea{font:inherit;color:inherit}button{justify-content:center;gap:7px;cursor:pointer;border:0;background:none;font-weight:600;border-radius:16px;padding:10px;transition:.18s}button:hover{background:#deeaff;transform:translateY(-2px)}button:active{transform:scale(.95)}button:disabled{opacity:.35;cursor:default}main{justify-content:center;gap:clamp(40px,7vw,125px);padding:12px 20px 45px;min-height:calc(100svh - 110px)}
+#card{display:block;width:min(44vw,60vh,560px);height:auto;touch-action:none;box-shadow:0 14px 38px #14397420,0 3px 5px #284d8c16;cursor:grab;border-radius:4px}
+section{width:330px;align-items:stretch;flex-direction:column;gap:18px}h1{font:700 30px "Songti SC",serif;letter-spacing:2px;margin:0}small{font:italic 19px Georgia;letter-spacing:1px}#tray{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}#tray button{background:#fffdf6;border:1px solid #d9e5f6;box-shadow:0 3px #d6e3f6;padding:3px}#tray button:hover{box-shadow:0 4px #ffcb36}#tray canvas{width:85px;max-width:100%}.row{justify-content:space-between;gap:8px}.row>*{flex:1}input,textarea{width:100%;border:0;background:#fffdf6;border-radius:12px;outline-color:#ffcb36;padding:13px;resize:none}#save,#photo{padding:15px;background:#1453bd;color:white}#photo{background:#ffcf38;color:#143f94}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#adjust[hidden],#remove[hidden]{display:none}#adjust input{padding:0;accent-color:#1756b8}#msg{display:block;margin-bottom:8px;line-height:1.5}#tip{text-align:center;font-size:13px;min-height:18px}#actions button{padding:6px;font-size:14px}
+@media(max-width:760px){header{padding:12px 5vw}#logo{width:142px}main{flex-direction:column;gap:18px;padding:0 0 30px;min-height:0}#card{width:min(89vw,49svh,430px)}section{width:min(92vw,430px);gap:12px}h1,small{display:none}#tray{grid-template-columns:repeat(6,1fr);gap:5px}#tray button{border-radius:11px;padding:0;min-width:0}#tray canvas{width:100%}#msg{height:50px;padding:10px;font-size:16px}input{font-size:16px;padding:10px}}
+</style>
+<header><canvas id="logo" width="688" height="200" aria-label="石头 Hold Dear"></canvas><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重来</button></header>
+<main><canvas id="card" width="1440" height="1800" aria-label="攀岩新年贺卡，可拖动岩点和照片"></canvas>
+<section><div><small>Hold Dear</small><h1>攀岩新年贺卡</h1></div>
+<div id="tray"></div><div class="row" id="actions"><button id="undo">撤销</button><button id="rotate">旋转</button><button id="del">移除岩点</button></div>
+<div><textarea id="msg" aria-label="新年祝福" maxlength="44" rows="2">新年快乐，愿你稳稳抓住每一份喜欢。</textarea><div class="row"><input id="to" aria-label="收件人" placeholder="送给" maxlength="10"><input id="from" aria-label="署名" placeholder="署名" maxlength="10"></div></div>
+<div class="row" id="adjust" hidden><input type="range" min="1" max="3" step=".01" value="1" aria-label="照片缩放" id="zoom"><button id="remove">移除照片</button></div>
+<div class="row"><button id="photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 5-5 4 5"/></svg><span>加照片</span></button><button id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出贺卡</button></div>
+<input hidden type="file" id="file" accept="image/*"><div id="tip" role="status">点选岩点，拖到卡片上喜欢的位置</div></section></main>
+<script>
+const $=id=>document.getElementById(id),C=$('card'),B='#1553b8',N='#113d90',Y='#ffca27',P='#fff9e8',L='#96c8fa',D='#e9a818'
+let c=$('logo').getContext('2d')
+function shape(d,f,s,w=3){let p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.lineWidth=w;c.strokeStyle=s;c.stroke(p)}}
+function oval(x,y,a,b,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()}
+function label(t,x,y,font,color=B,max=430){c.fillStyle=color;c.font=font;c.textAlign='center';c.fillText(t,x,y,max)}
+function at(x,y,r,k,fn){c.save();c.translate(x,y);c.rotate(r);c.scale(k,k);fn();c.restore()}
+function star(x,y,s,f){at(x,y,.15,s,()=>shape('M0 -1 Q.12 -.1 .85 0 Q.12 .12 0 1 Q-.1 .12 -.85 0 Q-.12 -.1 0 -1',f))}
+c.scale(4,4);shape('M2 34Q-1 25 13 10Q21 2 31 10L44 30Q49 41 37 42L11 43Q4 43 2 34',B);shape('M4 28L15 10Q22 3 30 10L35 17L23 16Z',Y);oval(24,29,4,4,P);star(42,8,7,Y)
+label('石头',72,34,'900 25px "Songti SC",serif');label('Hold Dear',137,32,'bold italic 16px Georgia',B,66)
+const rocks=[
+['M-30 10Q-29 -2 -12 -18Q-5 -25 7 -21L29 3Q34 17 18 19L-17 20Q-33 20 -30 10','M-30 11L-11 -18Q-6 -23 5 -21L18 -7L-6 -5Z'],
+['M-33 2Q-34 -14 -16 -15L15 -18Q31 -19 34 -5Q35 10 20 13L-20 17Q-34 16 -33 2','M-32 -2Q-31 -15 -14 -14L16 -17Q29 -17 30 -10L21 -5L-23 2Z'],
+['M-24 3C-42 -20 -8 -31 0 -13C13 -35 40 -16 25 3L2 24Q-2 25 -24 3','M-25 1Q-34 -20 -15 -20L-2 -11L16 -21L25 -17L9 -10L-7 -6Z'],
+['M-24 -11L-2 -24L24 -15L30 5L10 22L-18 17L-29 7Z','M-24 -10L-2 -24L24 -15L4 -8L-10 5Z'],
+['M-32 7Q-38 -7 -17 -7Q-5 -8 -5 -16Q-3 -27 14 -19Q37 -6 27 9Q18 24 -7 19Q-29 16 -32 7','M-32 4Q-28 -6 -17 -5Q-2 -5 -3 -16Q4 -24 17 -15Q10 -1 -3 2Z'],
+['M-26 15Q-33 1 -17 -15Q-4 -26 9 -20Q26 -18 28 3Q30 22 13 22L-10 21Q-21 20 -26 15','M-26 9Q-20 -25 8 -20L18 -14L0 -10L-11 3Z']]
+function rock(i,x,y,r=0,k=1){at(x,y,r,k,()=>{let a=i%2===0;at(0,3,0,1,()=>shape(rocks[i][0],a?D:N,P,6));shape(rocks[i][0],a?Y:B);shape(rocks[i][1],a?'#ffe781':'#649bee');oval(1,4,5,5,a?D:N);oval(1,3,3,3,P);for(let j=0;j<17;j++)oval(Math.sin(j*41)*17,Math.cos(j*8)*9+2,.75,.55,'#fff6')})}
+let items,sel,history=[],img=null,dx=0,dy=0,drag=null
+function init(){items=[[1,60,215,-.5],[0,413,165,.28],[4,65,383,.45],[3,392,390,-.4],[2,351,265,.2]].map(([i,x,y,r])=>({i,x,y,r}));sel=-1;history=[]}
+init()
+rocks.forEach((_,i)=>{let b=document.createElement('button'),a=document.createElement('canvas');a.width=240;a.height=168;c=a.getContext('2d');rock(i,120,82,-.12,2.65);b.append(a);b.ariaLabel='添加'+['三角','长条','爱心','多面','弯钩','圆顶'][i]+'岩点';b.onclick=()=>{remember();sel=items.length;items.push({i,x:90+(sel*97)%300,y:165+(sel*71)%240,r:-.15});draw()};$('tray').append(b)})
+const grain=document.createElement('canvas');grain.width=1440;grain.height=1800;c=grain.getContext('2d');for(let i=0;i<145000;i++){c.fillStyle=i%2?'#113d9010':'#ffffff36';c.fillRect(Math.random()*1440,Math.random()*1800,Math.random()*5,Math.random()*2)}
+c=C.getContext('2d');c.scale(3,3);c.lineJoin=c.lineCap='round'
+function duck(){
+shape('M195 337Q173 342 152 320Q156 385 226 385Q288 383 285 328L259 286L212 287Z',Y,N,4)
+shape('M190 337Q164 343 159 320L151 288Q151 267 174 265L200 272L211 319Z',B,N,4)
+shape('M158 294L190 290M172 272L179 318',null,L,5)
+shape('M207 367L189 393L173 388Q162 399 184 407Q197 414 203 406L225 375M262 367L279 391L295 383Q306 394 285 405Q275 411 268 405L246 380',Y,N,4)
+shape('M253 307Q291 309 314 271Q328 255 336 276Q321 326 279 340',Y,N,4)
+oval(241,257,62,55,N);oval(241,257,58,51,Y)
+shape('M278 256Q293 249 320 261Q325 273 300 277L280 274',D,N,3)
+oval(269,246,5,7,N)
+shape('M173 245C162 166 263 144 293 212L310 216Q316 222 305 226L176 252Z',B,N,4)
+shape('M189 226Q191 196 220 188M239 185Q259 184 274 207',null,L,5)
+star(226,213,14,Y)
+shape('M188 289Q232 309 278 286L286 301Q253 331 190 306Z',B,N,3)
+shape('M201 300Q164 302 135 283L149 308L125 320Q175 329 206 306',B,N,3)
+shape('M229 320C184 354 241 381 266 321',Y,N,4)
+shape('M178 351Q217 380 278 352',null,B,9)
+shape('M235 365C232 433 126 365 133 451',null,N,4)
+}
+function remember(){history.push(JSON.stringify([items,sel]));if(history.length>50)history.shift()}
+function draw(){
+c.fillStyle=P;c.fillRect(0,0,480,600)
+for(let j=0;j<4;j++)at(...[[0,0],[480,0],[480,600],[0,600]][j],j*Math.PI/2,1,()=>{for(let i=10;i<(j%2?590:470);i+=20)shape('M'+i+' 8l9 0',B,B,5)})
+c.save();c.beginPath();c.roundRect(26,142,428,308,15);c.clip()
+if(img){let s=Math.max(428/img.width,308/img.height)*+$('zoom').value,w=img.width*s,h=img.height*s;dx=Math.max(214-w/2,Math.min(w/2-214,dx));dy=Math.max(154-h/2,Math.min(h/2-154,dy));c.drawImage(img,240-w/2+dx,296-h/2+dy,w,h)}
+else{
+c.fillStyle='#deeeff';c.fillRect(26,142,428,308)
+for(let x=42;x<455;x+=36)for(let y=157;y<450;y+=36)oval(x,y,1.4,1.4,'#1553b831')
+oval(352,198,33,33,Y)
+shape('M10 420L106 302L148 346L207 281L325 391L407 286L480 370V460H0Z',L)
+shape('M69 349L106 302L148 346L111 332L103 343L94 333ZM376 326L407 286L450 333L417 318L402 328L400 315Z',P)
+shape('M18 380L94 414L161 381L224 438L282 408L322 419L461 340V470H10Z',B)
+shape('M10 443Q137 396 218 443L300 428L350 437L460 393V460H10Z',N)
+duck();star(129,208,15,B);star(111,225,7,Y);star(330,346,11,P)
+}c.restore()
+;[...'2027'].forEach((t,i)=>at(123+i*78,88,[-.12,.08,-.07,.12][i],1,()=>{label(t,2,36,'italic 900 105px Arial,sans-serif',Y,77);label(t,0,32,'italic 900 105px Arial,sans-serif',B,77)}))
+star(50,81,17,Y);star(425,80,18,Y);star(443,56,7,B)
+label('H A P P Y   N E W   Y E A R',240,483,'bold 13px Georgia')
+let lines=$('msg').value.trim().split(/\n/).flatMap(s=>Array.from(s).join('').match(/.{1,19}/gu)||[]);if(lines.length>3)lines=[lines[0],lines[1],lines.slice(2).join(' ')]
+lines.forEach((s,i)=>label(s,240,519+(i-(lines.length-1)/2)*23,'bold 20px "Songti SC",serif',N,392))
+let to=$('to').value,from=$('from').value
+if(to||from){label(to?'To  '+to:'',134,569,'italic bold 15px Georgia',B,192);label(from?'From  '+from:'',346,569,'italic bold 15px Georgia',B,192)}else{shape('M155 561q40 5 72 0M253 561q40 -4 72 0',null,Y,3);star(240,561,8,B)}
+items.forEach(o=>rock(o.i,o.x,o.y,o.r));c.drawImage(grain,0,0,480,600)
+$('rotate').disabled=$('del').disabled=sel<0;$('undo').disabled=!history.length
+}
+function point(e){let b=C.getBoundingClientRect();return [(e.clientX-b.left)*480/b.width,(e.clientY-b.top)*600/b.height]}
+C.onpointerdown=e=>{if(drag)return;let [x,y]=point(e),idx=items.findLastIndex(o=>Math.hypot(x-o.x,y-o.y)<35);C.setPointerCapture(e.pointerId)
+if(idx>=0){remember();items.push(...items.splice(idx,1));sel=items.length-1;drag={id:e.pointerId,x,y,a:items[sel].x,b:items[sel].y};$('tip').textContent='已选中岩点，可拖动、旋转或移除'}
+else{sel=-1;if(img&&y>=142&&y<=450)drag={id:e.pointerId,x,y,a:dx,b:dy,image:true}}draw()}
+C.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let [x,y]=point(e),a=drag.a+x-drag.x,b=drag.b+y-drag.y;if(drag.image){dx=a;dy=b}else{items[sel].x=Math.max(38,Math.min(442,a));items[sel].y=Math.max(38,Math.min(562,b))}draw()}
+C.onlostpointercapture=C.onpointerup=C.onpointercancel=()=>drag=null
+$('undo').onclick=()=>{if(history.length){[items,sel]=JSON.parse(history.pop());draw()}}
+$('rotate').onclick=()=>{remember();items[sel].r+=Math.PI/6;draw()}
+$('del').onclick=()=>{remember();items.splice(sel,1);sel=-1;draw()}
+for(let id of ['msg','to','from','zoom'])$(id).oninput=draw
+$('photo').onclick=()=>$('file').click()
+function photo(v){img=v;dx=dy=0;$('zoom').value=1;$('adjust').hidden=!v;$('photo').lastChild.textContent=v?'换照片':'加照片';$('tip').textContent=v?'拖动调整照片 · 照片仅在本机处理':'点选岩点，拖到卡片上喜欢的位置';draw()}
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let u=URL.createObjectURL(f),im=new Image();im.src=u;try{await im.decode();photo(im)}catch{$('tip').textContent='无法读取图片，请试试 JPG 或 PNG'}finally{URL.revokeObjectURL(u);e.target.value=''}}
+$('remove').onclick=()=>photo(null)
+$('reset').onclick=()=>{if(confirm('清空照片、文字和岩点，恢复初始贺卡？')){init();$('msg').value=$('msg').defaultValue;$('to').value=$('from').value='';photo(null)}}
+$('save').onclick=()=>{draw();C.toBlob(blob=>{let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='石头-Hold-Dear-2027.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$('tip').textContent='PNG · 1440 × 1800'},'image/png')}
+draw()
+</script></html>
