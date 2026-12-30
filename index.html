@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="Shitou.webp"><title>Shitou 石头 · 攀岩贺卡</title>
-<link rel="preload" href="mashanzheng.woff2" as="font" crossorigin>
+
 <style>
 @font-face{font-family:brush;src:url(mashanzheng.woff2)}@font-face{font-family:pen;src:url(caveat.woff2)}
 *{box-sizing:border-box}body{margin:0;background:#d2bcaa url(wall.webp) center/100% 100% fixed no-repeat;color:#372f25;font:14px system-ui;user-select:none}
 main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:100svh;padding:10px 0 max(12px,env(safe-area-inset-bottom))}
-#brand{width:clamp(125px,21svh,214px);filter:drop-shadow(0 3px 2px #42251242)}
+#brand{width:auto;filter:drop-shadow(0 3px 2px #42251242)}
 #sheet{position:relative;width:min(87vw,calc((100svh - 220px)*.745),560px);min-width:min(280px,83vw)}
 #card{display:block;width:100%;box-shadow:0 2px 4px #3f281544,1px 13px 24px #4e2d2440;cursor:text;border-radius:2px}
 canvas{touch-action:none}
@@ -29,18 +29,44 @@ textarea{padding:12px;font:26px pen,brush;resize:none;color:#283f36}p{font-size:
 [hidden]{display:none!important}
 @media(max-width:700px){body{background-size:auto 100%}nav button,#tools button{padding:10px 8px}nav{font-size:13px}#rail{height:66px;width:97vw}#rail button{width:65px}#rail canvas{width:53px}}
 @media(max-height:700px){main{gap:5px}#brand{width:105px}}
+body{background-size:cover}
+main{gap:9px;padding:8px 0}
+#brand{width:auto;filter:none}
+.logo{font:bold italic clamp(37px,6svh,58px)/1 pen,cursive;color:#172f2e;letter-spacing:-.055em;transform:rotate(-6deg);position:relative;padding:0 12px 7px}
+.logo:after{content:'';position:absolute;left:19%;bottom:5%;width:75%;border-top:4px solid #fa5328;border-radius:100%;transform:rotate(-4deg)}
+#sheet{width:min(89vw,calc((100svh - 223px)*.75),560px);min-width:min(215px,80vw)}
+.wide #sheet{width:min(94vw,calc((100svh - 223px)*1.16),800px)}
+#tip:empty{display:none}
+#tip{background:#fff9ebed;padding:4px 10px;border-radius:16px;position:fixed;top:10px;z-index:4}
+#machine{position:relative;width:min(95vw,788px);padding:6px 23px;background:linear-gradient(#f6f1df,#bab3a1 55%,#f5eddb 93%,#99917f);border-radius:23px;box-shadow:inset 0 2px 2px #fff,0 3px #80725f,0 7px 10px #51352366}
+#machine:before,#machine:after{content:'';position:absolute;top:9px;bottom:9px;width:13px;border-radius:6px;background:repeating-linear-gradient(0deg,#211c1733 0 1px,transparent 1px 4px),linear-gradient(90deg,#726957,#fffef0 40%,#756e5f);box-shadow:0 0 0 2px #736958}
+#machine:before{left:6px}#machine:after{right:6px}
+#rail{width:100%;height:clamp(58px,8svh,80px);border-radius:9px;border:0;background:linear-gradient(#52493d,#aba393 19%,#d2cabb 49%,#aca494 85%,#685d50);box-shadow:inset 0 2px 7px #2e2119,inset 0 -1px 4px #38291c;backdrop-filter:none}
+#rail button{padding:0;width:clamp(61px,8svh,82px);border-radius:5px;border-right:1px solid #51443142;box-shadow:1px 0 #fff5}
+#rail canvas{width:clamp(51px,7svh,70px);filter:drop-shadow(1px 4px 2px #2b1e1580)}
+nav{background:#faf4e6ef;border-radius:15px;box-shadow:0 2px #aa9c87,0 4px 8px #38291c47}
+nav button{display:grid;place-items:center;padding:8px clamp(4px,1.4vw,15px);border-radius:11px}
+nav svg{width:21px;height:21px}
+#intro{position:fixed;inset:0;background:#ede2ce url(wall.webp) center/cover;z-index:10;display:grid;place-items:center;transition:opacity .4s}
+#intro .logo{font-size:min(25vw,18vh);animation:stamp .55s both}
+#intro img{position:absolute;width:min(17vw,15vh);filter:drop-shadow(2px 5px 3px #301a1280)}
+@keyframes stamp{from{opacity:0;transform:scale(.7) rotate(-14deg)}}
+#papers{display:grid;grid-template-columns:repeat(4,1fr)}
+#chooser #papers button{width:90%;margin:4px auto;color:white;text-shadow:0 1px 4px black;padding:0;font-weight:bold}
+#marks button{background:#274947;color:white;border-radius:4px;box-shadow:0 2px #162d28;margin:3px}
+@media(max-height:560px){#brand{display:none}main{gap:6px}#sheet{min-width:125px;width:calc((100svh - 155px)*.8)}.wide #sheet{width:calc((100svh - 155px)*1.25)}}
 </style>
-<main>
-<img id="brand" src="Shitou.webp" alt="Shitou 石头">
+<div id="intro"><div class="logo">Shitou</div></div><main>
+<div id="brand" class="logo">Shitou</div>
 <div id="sheet"><canvas id="card" width="1440" height="1800" aria-label="贺卡，轻点空白处写字"></canvas><div id="tools" hidden></div></div>
-<div id="tip" role="status">点纸面写字 · 从下方挑一颗岩点</div>
-<div id="rail" aria-label="岩点滚动机"></div>
-<nav><button id="bg">卡面</button><button id="custom">画石头</button><button id="draw">涂鸦</button><button id="photo">照片</button><button id="mark">路标</button><button id="undo">撤销</button><button class="primary" id="send">分享</button></nav>
+<div id="tip" role="status"></div>
+<div id="machine"><div id="rail" aria-label="岩点滚动机"></div></div>
+<nav><button id="flip">横竖切换</button><button id="bg">卡面</button><button id="custom">画石头</button><button id="draw">涂鸦</button><button id="photo">照片</button><button id="mark">路标</button><button id="undo">撤销</button><button id="direct">复制图片</button><button class="primary" id="send">分享</button></nav>
 </main>
 <input type="file" hidden accept="image/*" id="file">
 <dialog id="modal"><h2>画一颗石头</h2><canvas id="pad" width="720" height="560"></canvas><p id="hint"></p><div class="row"><button id="close">取消</button><button id="clear">重画</button><button id="random">换色</button><button class="primary" id="add">放上去</button></div></dialog>
 <dialog id="write"><textarea id="msg" rows="3" maxlength="100" placeholder="写给一起爬墙的人…"></textarea><div class="row"><button data-close>取消</button><button id="wish">换一句</button><button class="primary" id="ok">写好了</button></div></dialog>
-<dialog id="chooser"><h2>选一张卡面</h2><div id="papers"></div></dialog>
+<dialog id="chooser"><h2>纸张与岩墙</h2><div id="papers"></div></dialog>
 <dialog id="signs"><h2>线路标记</h2><div id="marks" class="row"></div><button data-close>取消</button></dialog>
 <dialog id="share"><h2>送给朋友</h2><div class="row"><button id="save">保存图片</button><button id="copy">复制图片</button><button id="link">复制链接</button><button class="primary" id="native">系统分享</button></div><p id="info"></p><div class="row"><a target="_blank" rel="noopener" href="https://www.instagram.com/">Instagram</a><a target="_blank" rel="noopener" href="https://x.com/compose/post">X</a><a target="_blank" rel="noopener" href="https://www.linkedin.com/feed/">LinkedIn</a></div><button data-close>返回</button></dialog>
-<script src="studio.js"></script></html>
+<script src="studio.js?v=3"></script></html>
