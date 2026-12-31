@@ -38,7 +38,7 @@ for(let i=-36;i<=36;i+=2)for(let j=-26;j<=26;j+=2)if(pc.isPointInPath(p,i,j)){le
 if(best<2||w+h<36){clearPad();$('hint').textContent='轮廓太细了，试试画一个更饱满的形状。';return}custom={path,bx,by};reroll()}
 pad.onpointercancel=clearPad;$('random').onclick=reroll;$('add').onclick=()=>{add(custom);$('modal').close()}
 const rail=$('rail'), tools=$('tools'),undo=[],rocks=[],palette=['#ff4325','#0074ed','#ff9000','#04a667','#8536ec','#fa237b']
-let items=[],bg=10,sel=null,pen=false,ink=dark,drag,editing
+let items=[],bg=11,sel=null,pen=false,ink=dark,drag,editing
 let timer;function tell(s){clearTimeout(timer);$('tip').textContent=s;timer=setTimeout(()=>$('tip').textContent='',2600)}
 const loadImage=async src=>{let im=new Image;im.src=src;await im.decode();return im}
 const remember=()=>{undo.push([bg,items.map(o=>({...o})),wide]);if(undo.length>35)undo.shift()}
@@ -425,7 +425,13 @@ async function png(){
  if(items.some(o=>o.text))await document.fonts.ready
 
  render(true)
- let p=new Promise(resolve=>card.toBlob(resolve));render();return p
+ let p=new Promise(resolve=>{
+  // Keep Chrome scheduling idle canvas encoding when the rail animation is off.
+  let frame
+  function tick(){frame=requestAnimationFrame(tick)}
+  card.toBlob(blob=>{if(frame!=null)cancelAnimationFrame(frame);resolve(blob)})
+  if(reduced)tick()
+ });render();return p
 }
 const info=s=>$('info').textContent=s
 const panel=$('share')
