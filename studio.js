@@ -85,13 +85,37 @@ const icons=[
 document.querySelectorAll('nav button').forEach((b,i)=>{b.title=b.ariaLabel=b.textContent;b.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'})
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-function enter(){$('intro')?.remove()}
+function decorate(){
+ const el=$('intro');if(!el)return
+ el.querySelectorAll('canvas').forEach(c=>c.remove())
+ const w=innerWidth,h=innerHeight,r=rng(572),base=Math.min(w*.21,h*.155,180),spots=[]
+ const ids=[12,25,18,31,2,72,14,26,4,77,22,15,3,29,20,11,73,27,7,19,74,13,32,0,78,24,16,1,9,17,28,81]
+ const desktop=w/h>1.3
+ const limit=desktop?Math.min(46,Math.round(19*w/h)):48
+ for(let i=0;i<1200&&spots.length<limit;i++){
+  let x=(.04+r()*.92)*w,y=(.04+r()*.92)*h,d=base*(.5+r()*.68)
+  if(desktop){
+   d=base*(.61+r()*.57)
+   x=d*.55+r()*(w-d*1.1)
+   y=d*.52+r()*(h-d*1.04)
+   if(Math.abs(x-w/2)<Math.min(.255*h,270)+d*.55+base*.38&&Math.abs(y-h/2)<Math.min(.09*h,90)+d*.52+base*.32)continue
+  }else if(i>=750)break
+  if(Math.abs(x-w/2)<Math.min(.305*w,.255*h,270)+d*.58&&Math.abs(y-h/2)<Math.min(.105*w,.09*h,90)+d*.7)continue
+  if(spots.some(p=>Math.hypot(x-p.x,y-p.y)<(p.d+d)*(desktop?.74:.62)))continue
+  let a=rocks[ids[spots.length%ids.length]];if(!a)continue
+  spots.push({x,y,d})
+  let c=canvas(150,150);c.getContext('2d').drawImage(a,0,0,150,150)
+  c.style.cssText='left:'+x+'px;top:'+y+'px;width:'+d+'px;transform:translate(-50%,-50%) rotate('+(r()*92-46)+'deg);animation-delay:'+(1-y/h)*.22+'s'
+  el.append(c)
+ }
+}
+function enter(){window.removeEventListener('resize',decorate);$('intro')?.remove()}
 $('intro').onclick=enter
-// The intro is independent of the hold thumbnails and never blocks editing.
+window.addEventListener('resize',decorate)
 const opening=new Image()
-opening.src=matchMedia('(aspect-ratio > 1/1)').matches?'panorama-v11.webp':'opening-v11.webp'
+opening.src='crag.webp'
 opening.decode().then(()=>setTimeout(enter,1900),()=>setTimeout(enter,650))
-setTimeout(enter,4200)
+setTimeout(enter,4000)
 const finishes=[]
 let texture
 let knob,turn
@@ -568,7 +592,7 @@ async function init(){
  await Promise.allSettled(order.map(async j=>{
   const a=await loadImage(tiny[j]);sliceSheet(j,a);addGroup(j)
  }))
- restore();render();if(reduced)enter()
+ restore();render();if(reduced)enter();else decorate()
  async function upgrade(j){
   let a
   try{a=await loadImage('holds'+j+'.webp')}catch{return}
