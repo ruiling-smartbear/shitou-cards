@@ -85,27 +85,13 @@ const icons=[
 document.querySelectorAll('nav button').forEach((b,i)=>{b.title=b.ariaLabel=b.textContent;b.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'})
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-function decorate(){
- const el=$('intro');if(!el)return
- el.querySelectorAll('canvas').forEach(c=>c.remove())
- const w=innerWidth,h=innerHeight,r=rng(572),base=Math.min(w*.21,h*.155,180),spots=[]
- const ids=[12,25,18,31,2,72,14,26,4,77,22,15,3,29,20,11,73,27,7,19,74,13,32,0,78,24,16,1,9,17,28,81]
- for(let i=0;i<750&&spots.length<38;i++){
-  const x=(.04+r()*.92)*w,y=(.04+r()*.92)*h,d=base*(.46+r()*.82)
-  if(Math.abs(x-w/2)<Math.min(.305*w,.255*h,270)+d*.58&&Math.abs(y-h/2)<Math.min(.105*w,.09*h,90)+d*.7)continue
-
-  if(spots.some(p=>Math.hypot(x-p.x,y-p.y)<(p.d+d)*.62))continue
-  let a=rocks[ids[spots.length%ids.length]];if(!a)continue
-  spots.push({x,y,d})
-  let c=canvas(150,150);c.getContext('2d').drawImage(a,0,0,150,150)
-  c.style.cssText='left:'+x+'px;top:'+y+'px;width:'+d+'px;transform:translate(-50%,-50%) rotate('+(r()*92-46)+'deg);animation-delay:'+(1-y/h)*.22+'s'
-  el.append(c)
- }
-}
 function enter(){$('intro')?.remove()}
 $('intro').onclick=enter
-window.addEventListener('resize',decorate)
-setTimeout(enter,3500)
+// The intro is independent of the hold thumbnails and never blocks editing.
+const opening=new Image()
+opening.src=matchMedia('(aspect-ratio > 1/1)').matches?'panorama-v11.webp':'opening-v11.webp'
+opening.decode().then(()=>setTimeout(enter,1900),()=>setTimeout(enter,650))
+setTimeout(enter,4200)
 const finishes=[]
 let texture
 let knob,turn
@@ -211,6 +197,31 @@ function select(o){
  }
  render()
 }
+const holdCount=120
+const isHold=o=>o&&(o.id!=null||o.path)
+let sound
+function wakeSound(){
+ try{
+  sound??=new (window.AudioContext||window.webkitAudioContext)()
+  if(sound.state!=='running')sound.resume().catch(()=>{})
+ }catch{}
+}
+function stoneTap(){
+ wakeSound()
+ if(!sound)return
+ try{
+  const t=sound.currentTime
+  // A short, dry impact with a softer high-frequency transient.
+  const b=sound.createBuffer(1,Math.ceil(sound.sampleRate*.095),sound.sampleRate)
+  const a=b.getChannelData(0),pitch=.96+.08*Math.random()
+  for(let i=0;i<a.length;i++){
+   const x=i/sound.sampleRate,u=2*Math.PI*x*pitch
+   a[i]=Math.min(1,x*3000)*(.115*Math.sin(325*u)*Math.exp(-53*x)+.06*Math.sin(904*u)*Math.exp(-95*x)+.085*(Math.random()*2-1)*Math.exp(-220*x))
+  }
+  const src=sound.createBufferSource()
+  src.buffer=b;src.connect(sound.destination);src.start(t)
+ }catch{}
+}
 function add(data){
  remember();pen=false
  let i=items.length,o={x:90+i*127%300,y:105+i*97%360,k:data.id==null?1:[1.07,.76,.91,1.18,.68,.84,1,.78][data.id%8],r:0,...data}
@@ -223,6 +234,7 @@ function add(data){
  }
  items.push(o)
  select(o)
+ if(isHold(o))stoneTap()
 }
 function textLayout(text){
  const cap=W-64,limit=H-80
@@ -290,8 +302,17 @@ const wishes=['新的一年，陪你再试一次。','愿你伸手，刚好够�
 $('wish').onclick=()=>{msg.setRangeText(wishes[wi++%wishes.length].slice(0,600-msg.value.length),'end');fitEditor();msg.focus()}
 $('tint').onclick=()=>{seed=(seed+1)%6;fitEditor();msg.focus()}
 const touches=new Map()
-let pinch
+let pinch,cardPointer
+function resetCard(){
+ $('sheet').classList.remove('out')
+ touches.clear();pinch=null;cardPointer=null
+ const d=drag;drag=null
+ if(d?.moved&&d.origin&&items.includes(d.o)){
+  Object.assign(d.o,d.origin);render()
+ }
+}
 card.onpointerdown=e=>{
+ if(e.isPrimary){resetCard();cardPointer=e.pointerId}
  if(e.pointerType==='touch'&&!pen){
   touches.set(e.pointerId,[e.clientX,e.clientY]);card.setPointerCapture(e.pointerId)
   if(touches.size===2&&sel){
@@ -316,7 +337,7 @@ card.onpointerdown=e=>{
   return Math.abs(u*c+v*s)<a.w*a.k/2+5&&Math.abs(v*c-u*s)<a.h*a.k/2+5
  })
  if(!o){select(null);return}
- select(o);drag={o,x:x-o.x,y:y-o.y,startX:e.clientX,startY:e.clientY}
+ select(o);if(isHold(o))wakeSound();drag={o,origin:{x:o.x,y:o.y},x:x-o.x,y:y-o.y,startX:e.clientX,startY:e.clientY}
 }
 function outside(e){
  const b=card.getBoundingClientRect()
@@ -331,7 +352,7 @@ card.onpointermove=e=>{
   pinch.o.k=Math.max(.32,Math.min(4,pinch.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d))
   render();return
  }
- if(!drag||!e.isPrimary)return
+ if(!drag||!e.isPrimary||e.pointerId!==cardPointer)return
  let [x,y]=xy(e,card,W,H)
  if(drag.line)drag.line.push([x,y])
  else{
@@ -346,16 +367,21 @@ card.onpointermove=e=>{
   drag.o.x=Math.max(0,Math.min(W,x-drag.x));drag.o.y=Math.max(0,Math.min(H,y-drag.y))}}
  render()
 }
-card.onpointercancel=card.onpointerup=e=>{
+card.onlostpointercapture=card.onpointercancel=e=>{
+ if(e.pointerId===cardPointer||touches.has(e.pointerId))resetCard()
+}
+card.onpointerup=e=>{
+ if(e.pointerId===cardPointer)cardPointer=null
  $('sheet').classList.remove('out')
  touches.delete(e.pointerId)
  if(pinch&&touches.size<2){pinch=null;return}
  if(!e.isPrimary||!drag)return
  const {o,moved,rotate,scale}=drag;drag=null
- if(!o||e.type==='pointercancel')return
+ if(!o||!items.includes(o))return
  if(moved&&!rotate&&!scale&&outside(e)){
   items.splice(items.indexOf(o),1);select(null);tell('已移除，可撤销');return
  }
+ if(moved&&!rotate&&!scale&&isHold(o))stoneTap()
  if(!moved&&!rotate&&!scale&&o.text){if(o.tag)openTags(o);else write(o);return}
  select(o)
 }
@@ -453,7 +479,7 @@ function restore(){
  if(items.length||!location.hash||location.hash.length>30001)return
  try{
  let [b,list,land]=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))))
- if(Number.isInteger(b)&&b>=0&&b<16&&Array.isArray(list)&&list.every(o=>!o.photo&&[o.x,o.y,o.k,o.r].every(Number.isFinite)&&o.k>0&&o.k<=4&&(o.text||o.line||o.mark||o.path||(Number.isInteger(o.id)&&o.id>=0&&o.id<96)))){
+ if(Number.isInteger(b)&&b>=0&&b<16&&Array.isArray(list)&&list.every(o=>!o.photo&&[o.x,o.y,o.k,o.r].every(Number.isFinite)&&o.k>0&&o.k<=4&&(o.text||o.line||o.mark||o.path||(Number.isInteger(o.id)&&o.id>=0&&o.id<holdCount)))){
  let seen=new Set()
  for(let o of list){if(o.path)seen.add(o.path)}
  if(seen.size>70)throw Error()
@@ -487,7 +513,7 @@ async function init(){
 
  }
  const order=[1,6,3,0,2,5,4]
- const sequence=[1,6,7,3,0,2,5,4]
+ const sequence=[1,8,6,7,3,0,9,2,5,4]
  const shapes=[
  'M-39 7Q-37-19-9-26L22-22Q38-20 39 4L23 24L-27 21Z',
  'M-38 2C-42-27-20-33 2-17C25-34 43-15 36 3Q31 21 0 28Q-29 21-38 2Z',
@@ -501,18 +527,42 @@ async function init(){
  'M-33-4Q-26-32 0-26Q31-21 33 1Q32 27 0 24Q-38 24-33-4Z',
  'M-41 1Q-36-23-16-15L14-24Q38-29 39-3L31 16L-21 23Z',
  'M-40 13L-25-9L-2-28L27-18L39 13L14 25L-17 20Z'
+,
+ 'M-39 2Q-39-21-25-18L-10-8Q0-2 13-16Q32-31 40-7L28 21Q4 27-28 18Z',
+ 'M-38 12L-18-5L-8-28L9-26L20-5L40 12L29 23L-24 21Z',
+ 'M-41 9Q-25-32 23-24Q41-20 36-10Q9-8 8 15Q-15 30-41 9Z',
+ 'M-35 0Q-30-29-12-22Q0-34 13-20Q35-26 37-4Q44 14 20 19Q0 35-17 20Q-42 21-35 0Z',
+ 'M-39 1L-29-17L-8-24L27-21L41-6L20 6L13 25L-16 19Z',
+ 'M-38-2Q-32-17-17-8Q-4-1 20-22Q38-30 39-10C29 15 1 31-28 17Z',
+ 'M-36 16Q-39-2-18-8L-14-24L21-27L34-9L25 17L1 26Z',
+ 'M-27-23C-4-33 38-17 40 4Q41 19 13 24L-29 14Q-43 9-27-23Z',
+ 'M-41 2L-26-8L-22-24L-4-16L15-28L21-12L37-9L32 12L8 22L-17 19Z',
+ 'M-30 18Q-37 0-21-17Q5-37 22-15Q37 7 17 22Q-5 30-30 18Z',
+ 'M-40-5Q-36-19-16-14L25-17Q43-15 39 2L26 14L-24 16Z',
+ 'M-35-12L-14-25L33-12L40 1L10 23L-24 14Z',
+ 'M-36 13Q-45-4-24-10L-8-11Q1-33 17-24Q39-14 29 11Q7 30-36 13Z',
+ 'M-40 1Q-30-18-13-13Q2-34 13-15Q26-24 39-1L26 18Q1 34-26 17Z',
+ 'M-41 6Q-26-25 14-25Q26-24 30-14L39 1Q18 5 3 21L-29 18Z',
+ 'M-32-5C-36-24-3-31 14-20C36-24 44 7 23 13Q14 31-6 21Q-36 27-32-5Z',
+ 'M-36 8L-14-27L11-21L38 5L22 16L4 12L-8 24L-26 22Z',
+ 'M-40-6Q-41-26-19-16Q11 3 30-18Q43-21 35-1Q5 40-29 13Z',
+ 'M-42 4L-19-19L1-14L18-26L38-8L31 11L-11 24Z',
+ 'M-31-23Q-6-28 4-13Q25-18 35 3Q33 22 10 22Q-24 27-31-23Z',
+ 'M-38 13L-23-10L-8-7L5-29L34-15L29 8L9 24L-20 21Z',
+ 'M-37 3C-34-33 9-30 28-14Q44 3 27 12Q-6 31-37 3Z',
+ 'M-41 2Q-36-14-15-12L7-21L35-10Q44 6 22 12L-22 18Z',
+ 'M-37 12L-31-9L5-26L33-12L39 11L19 18L-14 21Z'
  ]
  shapes.forEach((path,i)=>{
   const c=canvas(360,360)
-  c.getContext('2d').drawImage(rock({path,i,color:colors[i]}),0,43,360,274)
+  c.getContext('2d').drawImage(rock({path,i:i%12,color:colors[(i+Math.floor(i/12)*5)%12]}),0,43,360,274)
   rocks[84+i]=c
  })
- addGroup(7)
+ for(let j=7;j<holdCount/12;j++)addGroup(j)
  await Promise.allSettled(order.map(async j=>{
   const a=await loadImage(tiny[j]);sliceSheet(j,a);addGroup(j)
  }))
- restore();render();decorate()
- setTimeout(enter,reduced?0:1950)
+ restore();render();if(reduced)enter()
  async function upgrade(j){
   let a
   try{a=await loadImage('holds'+j+'.webp')}catch{return}
@@ -535,36 +585,54 @@ async function init(){
  for(let repeat=0;repeat<2;repeat++)for(let n=0;n<12;n++){
  let id=j*12+n
  let suppress=0
- let b=button(rail,'',()=>{if(performance.now()>suppress)add({id})});b.ariaLabel='岩点 '+(id+1);b.style.order=repeat*96+n*sequence.length+sequence.indexOf(j)
+ let b=button(rail,'',()=>{if(performance.now()>suppress)add({id})});b.ariaLabel='岩点 '+(id+1);b.style.order=repeat*holdCount+n*sequence.length+sequence.indexOf(j)
  let c=canvas(150,150);c.getContext('2d').drawImage(rocks[id],0,0,150,150);b.append(c)
- let start,ghost
  b.onpointerdown=e=>{
-  if(!e.isPrimary)return
-  start=e.clientY;b.setPointerCapture(e.pointerId)
+  if(!e.isPrimary||e.button!==0)return
+  clearRail();wakeSound();suppress=0;hold=true;glide=0
+  if(rail.scrollLeft<rail.clientWidth)rail.scrollLeft+=rail.scrollWidth/2
+  pending={b,c,id,pid:e.pointerId,x:e.clientX,y:e.clientY,block:()=>suppress=performance.now()+400}
+  b.setPointerCapture(e.pointerId)
  }
- b.onpointermove=e=>{
-  if(start==null||!e.isPrimary)return
-  if(!ghost&&start-e.clientY>9){hold=false;
-   ghost=new Image;ghost.src=c.toDataURL()
-   ghost.style.cssText='position:fixed;pointer-events:none;width:64px;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 4px #3226)'
-   document.body.append(ghost)
+ b.onlostpointercapture=e=>{if(pending?.b===b&&pending.pid===e.pointerId)clearRail()}
+ }
+ }
+ let last=performance.now(),offset=0,hold=false,pending
+ function clearRail(){
+  const p=pending;pending=null;hold=false
+  if(p){p.block();p.ghost?.remove()}
+ }
+ window.addEventListener('pointermove',e=>{
+  const p=pending
+  if(!p||p.pid!==e.pointerId)return
+  if(!e.buttons&&e.pointerType==='mouse'){clearRail();return}
+  if(!p.ghost&&p.y-e.clientY>9){
+   hold=false;p.ghost=new Image();p.ghost.draggable=false;p.ghost.alt=''
+   p.ghost.src=p.c.toDataURL()
+   p.ghost.style.cssText='position:fixed;pointer-events:none;width:64px;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 4px #3226);z-index:99'
+   document.body.append(p.ghost)
   }
-  if(ghost){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}
- }
- b.onpointerup=b.onpointercancel=e=>{
-  start=null
-  if(!ghost)return
-  ghost.remove();ghost=null;suppress=performance.now()+350
-  if(e.type==='pointerup'&&document.elementFromPoint(e.clientX,e.clientY)===card){
-   let [x,y]=xy(e,card,W,H);add({id,x,y})
+  if(p.ghost){p.ghost.style.left=e.clientX+'px';p.ghost.style.top=e.clientY+'px'}
+ },true)
+ window.addEventListener('pointerup',e=>{
+  const p=pending
+  if(!p||p.pid!==e.pointerId)return
+  if(!p.ghost&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<10){
+   pending=null;hold=false;return
   }
- }
- }
- }
- let last=performance.now(),offset=0,hold=false
- rail.onpointerdown=()=>{hold=true;glide=0;if(rail.scrollLeft<rail.clientWidth)rail.scrollLeft+=rail.scrollWidth/2}
- window.addEventListener('pointerup',()=>hold=false)
- window.addEventListener('pointercancel',()=>hold=false)
+  clearRail()
+  if(!outside(e)&&document.elementFromPoint(e.clientX,e.clientY)===card){
+   const [x,y]=xy(e,card,W,H);add({id:p.id,x,y})
+  }
+ },true)
+ window.addEventListener('pointercancel',e=>{if(pending?.pid===e.pointerId)clearRail()},true)
+ function interrupt(){clearRail();resetCard()}
+ window.addEventListener('blur',interrupt)
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')interrupt()})
+ window.addEventListener('contextmenu',interrupt)
+ document.addEventListener('pointerdown',e=>{if(e.isPrimary&&pending)clearRail()},true)
+ window.addEventListener('pagehide',interrupt)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()})
  rail.onwheel=e=>{
   if(e.ctrlKey)return
   e.preventDefault();glide=0
