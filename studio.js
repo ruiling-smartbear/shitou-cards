@@ -38,7 +38,7 @@ for(let i=-36;i<=36;i+=2)for(let j=-26;j<=26;j+=2)if(pc.isPointInPath(p,i,j)){le
 if(best<2||w+h<36){clearPad();$('hint').textContent='轮廓太细了，试试画一个更饱满的形状。';return}custom={path,bx,by};reroll()}
 pad.onpointercancel=clearPad;$('random').onclick=reroll;$('add').onclick=()=>{add(custom);$('modal').close()}
 const rail=$('rail'), tools=$('tools'),undo=[],rocks=[],palette=['#ff4325','#0074ed','#ff9000','#04a667','#8536ec','#fa237b']
-let items=[],bg=10,sel=null,pen=false,ink=dark,drag,editing,swap=false
+let items=[],bg=10,sel=null,pen=false,ink=dark,drag,editing
 let timer;function tell(s){clearTimeout(timer);$('tip').textContent=s;timer=setTimeout(()=>$('tip').textContent='',2600)}
 const loadImage=async src=>{let im=new Image;im.src=src;await im.decode();return im}
 const remember=()=>{undo.push([bg,items.map(o=>({...o})),wide]);if(undo.length>35)undo.shift()}
@@ -71,7 +71,17 @@ function sign(t){
  for(let x of [-32,32]){dot(x,0,2.5,2.5,'#151919');dot(x,-.5,2,2,'#c8c6bf');fill('M'+(x-1)+' 0l2 -1',null,'#4a4545',.7)}
  g.textBaseline='middle';label(t,0,1,'bold 17px system-ui','#fffbed',52)
 }
-const icons=['M4 5H17Q19 5 19 7V11M20 8L19 11L16 9M4 10H13V21H4ZM16 19H21V15', 'M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17', 'M3 12Q7 2 14 4Q21 5 21 14Q21 21 11 20Q0 20 3 12ZM10 12a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0', 'M3 21L6 10L15 6L18 9L14 18ZM3 21L10 14M10 13a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M14 5L17 2L22 7L19 10Z', 'M3 18C5 13 10 23 12 18S6 15 9 10M11 12L18 3Q19 2 21 4Q22 5 21 6L13 14L9 15Z', 'M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4ZM3 17L9 11L15 17M13 15L17 11L21 15M15 8h.2', 'M12 2V5M12 10V14M12 19V22M3 5H18L21 7.5L18 10H3ZM20 14H6L3 16.5L6 19H20Z', 'M9 5L3 11L9 17M4 11H14Q21 11 21 19', 'M10 8H19Q21 8 21 10V19Q21 21 19 21H10Q8 21 8 19V10Q8 8 10 8ZM4 16Q3 16 3 14V5Q3 3 5 3H14Q16 3 16 5', 'M4 11V19Q4 21 6 21H18Q20 21 20 19V11M12 15V2M7 7L12 2L17 7']
+const icons=[
+ 'M4 8Q4 6 6 6H12Q14 6 14 8V19Q14 21 12 21H6Q4 21 4 19ZM12 2Q21 2 21 11M18 9L21 12L23 9M18 16H21V20H18',
+ 'M4 3H20Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 4 3ZM3 14L12 8L21 12M12 8V3M10 10L15 21',
+ 'M3 14Q3 9 9 5Q14 2 18 6L21 13Q23 19 16 20L7 19Q3 18 3 14ZM10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+ 'M3 8V5H21V8M12 5V20M8 20H16',
+ 'M4 16L16 4Q18 2 20 4T20 8L8 20L3 21ZM14 6L18 10M13 20H21',
+ 'M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM3 17L9 11L14 16L17 13L21 17M14 9a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0',
+ 'M12 3V5M12 12V21M4 5H17L21 8.5L17 12H4ZM9 21H15',
+ 'M9 5L3 11L9 17M4 11H14Q21 11 21 19',
+ 'M8 10Q8 8 10 8H19Q21 8 21 10V19Q21 21 19 21H10Q8 21 8 19ZM4 16Q3 16 3 14V5Q3 3 5 3H14Q16 3 16 5',
+ 'M4 11V18Q4 21 7 21H17Q20 21 20 18V11M12 14V3M7 8L12 3L17 8']
 document.querySelectorAll('nav button').forEach((b,i)=>{b.title=b.ariaLabel=b.textContent;b.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'})
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -80,10 +90,10 @@ function decorate(){
  el.querySelectorAll('canvas').forEach(c=>c.remove())
  const w=innerWidth,h=innerHeight,r=rng(572),base=Math.min(w*.21,h*.155,180),spots=[]
  const ids=[12,25,18,31,2,72,14,26,4,77,22,15,3,29,20,11,73,27,7,19,74,13,32,0,78,24,16,1,9,17,28,81]
- for(let i=0;i<750&&spots.length<48;i++){
-  const x=(.04+r()*.92)*w,y=(.04+r()*.92)*h,d=base*(.5+r()*.68)
+ for(let i=0;i<750&&spots.length<38;i++){
+  const x=(.04+r()*.92)*w,y=(.04+r()*.92)*h,d=base*(.46+r()*.82)
   if(Math.abs(x-w/2)<Math.min(.305*w,.255*h,270)+d*.58&&Math.abs(y-h/2)<Math.min(.105*w,.09*h,90)+d*.7)continue
-  if(w/h>1.3&&(x<w*.15||x>w*.85))continue
+
   if(spots.some(p=>Math.hypot(x-p.x,y-p.y)<(p.d+d)*.62))continue
   let a=rocks[ids[spots.length%ids.length]];if(!a)continue
   spots.push({x,y,d})
@@ -98,7 +108,7 @@ window.addEventListener('resize',decorate)
 setTimeout(enter,3500)
 const finishes=[]
 let texture
-let knob
+let knob,turn
 function render(clean=false){
  if(!texture)return
  g.setTransform(3,0,0,3,0,0)
@@ -107,6 +117,7 @@ function render(clean=false){
  else if(bg>=4||!texture.width){g.save();if(wide){g.translate(W,0);g.rotate(Math.PI/2)}g.drawImage(walls[Math.max(0,bg-4)%4],0,0,480,600);g.restore()}
  else {g.save();if(wide){g.translate(W,0);g.rotate(Math.PI/2)}g.drawImage(texture,w*(bg%2)+3,h*(bg>>1)+3,w-6,h-6,0,0,480,600);g.restore()}
  for(const o of items)at(o.x,o.y,o.r,o.k,()=>{
+  if(editing===o)return
   let w=90,h=90
   if(o.line){
    g.lineWidth=3;g.lineJoin=g.lineCap='round';g.strokeStyle=o.color;g.beginPath()
@@ -115,21 +126,30 @@ function render(clean=false){
   }
   if(o.tag && typeof o.text==='string'){
    g.font='600 17px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle'
-   w=Math.min(410,Math.ceil(g.measureText(o.text).width)+36);h=34
+   const lines=['']
+   for(const c of o.text){
+    if(g.measureText(lines.at(-1)+c).width>374)lines.push('')
+    lines[lines.length-1]+=c
+   }
+   w=Math.max(...lines.map(line=>Math.ceil(g.measureText(line).width)))+36;h=34+(lines.length-1)*21
    g.save();g.shadowColor='#241b1840';g.shadowBlur=7;g.shadowOffsetY=4
-   g.fillStyle='#fffaf0';g.beginPath();g.roundRect(-w/2,-17,w,h,8);g.fill();g.restore()
-   dot(-w/2+11,0,3,3,'#e65c32');g.fillStyle=dark;g.fillText(o.text,4,0,w-32)
+   g.fillStyle='#fffaf0';g.beginPath();g.roundRect(-w/2,-h/2,w,h,8);g.fill();g.restore()
+   dot(-w/2+11,0,3,3,'#e65c32');g.fillStyle=dark;lines.forEach((line,i)=>g.fillText(line,4,(i-(lines.length-1)/2)*21,w-32))
   }else if(o.text){
-   const rows=o.text.split('\n').flatMap(s=>s.match(/.{1,12}/gu)||[''])
-   let n=Math.max(...rows.map(s=>Array.from(s).length)),size=Math.min(39,410/n,470/rows.length/1.22)
-   w=n*size;h=rows.length*size*1.22
+   const {rows,size}=textLayout(o.text)
+   w=Math.max(...rows.map(row=>Array.from(row).length))*size;h=rows.length*size*1.22
    g.font=size+'px pen,brush,sans-serif';g.textBaseline='middle';g.textAlign='center'
+   const long=o.text.length>72
+   if(long){
+    g.fillStyle='#fffaf0e8';g.beginPath();g.roundRect(-w/2-9,-h/2-9,w+18,h+18,10);g.fill()
+   }
    rows.forEach((s,j)=>{
     let letters=Array.from(s),widths=letters.map(c=>Math.min(size,g.measureText(c).width+1)),x=-widths.reduce((a,b)=>a+b,0)/2
     letters.forEach((c,i)=>{
      let col=(o.seed+i+2*j)%6
      g.fillStyle=[3,6,12,15].includes(bg)?['#ff8262','#69dfff','#ffda46','#89fc99','#d3aaff','#ff86c7'][col]:palette[col]
-     at(x+widths[i]/2,(j-(rows.length-1)/2)*size*1.22+Math.sin(i*7)*1.5,.045*Math.sin(i*5),1,()=>g.fillText(c,0,0,size))
+     if(long)g.fillStyle=['#213f36','#225784','#813b1d','#126751','#633690','#9e3157'][o.seed%6]
+     at(x+widths[i]/2,(j-(rows.length-1)/2)*size*1.22+(long?0:Math.sin(i*7)*1.5),long?0:.045*Math.sin(i*5),1,()=>g.fillText(c,0,0,size))
      x+=widths[i]
     })
    })
@@ -144,8 +164,8 @@ function render(clean=false){
   }
   o.w=w;o.h=h
  })
- knob=null
- if(!clean&&sel&&items.includes(sel)){
+ knob=turn=null
+ if(!clean&&sel&&items.includes(sel)&&!$('sheet').classList.contains('out')){
   const {x,y,k,r,w,h}=sel,c=Math.cos(r),s=Math.sin(r)
   const unit=W/(card.clientWidth||W),pad=15*unit
   const u=(w/2+4)*k,v=(h/2+4)*k
@@ -156,10 +176,21 @@ function render(clean=false){
   for(const [i,l] of [[u,v],[-u,v],[u,-v],[-u,-v]]){
    let X=x+i*c-l*s,Y=y+i*s+l*c
    let dx=Math.max(pad,Math.min(W-pad,X)),dy=Math.max(pad,Math.min(H-pad,Y))
-   let d=Math.hypot(dx-X,dy-Y)+((y>H/2?dy:H-dy)<(tools.offsetHeight+20)*unit?W:0)
+   let d=Math.hypot(dx-X,dy-Y)
    if(!knob||d<knob.d)knob={x:dx,y:dy,d,hit:21*unit}
    if(!d)break
   }
+  // Choose a visible rotation grip away from the scale handle and move target.
+  for(const [i,l] of [[0,-v-22*unit],[0,v+22*unit],[u+22*unit,0],[-u-22*unit,0],[0,-46*unit],[0,46*unit]]){
+   const X=Math.max(pad,Math.min(W-pad,x+i*c-l*s)),Y=Math.max(pad,Math.min(H-pad,y+i*s+l*c))
+   const d=Math.min(Math.hypot(X-knob.x,Y-knob.y),Math.hypot(X-x,Y-y))
+   if(!turn||d>turn.d)turn={x:X,y:Y,d,hit:20*unit}
+   if(d>42*unit)break
+  }
+  at(turn.x,turn.y,0,unit,()=>{
+   dot(0,0,13,13,'white');dot(0,0,11,11,dark)
+   fill('M5 -1A5.5 5.5 0 1 0 5 3M5 -6V-1H0',null,'white',1.7)
+  })
   at(knob.x,knob.y,Math.atan2(knob.y-y,knob.x-x)-Math.PI/4,unit,()=>{
    dot(0,0,13,13,'white');dot(0,0,11,11,dark)
    fill('M-5 -5L5 5M-5 0V-5H0M0 5H5V0',null,'white',1.7)
@@ -168,7 +199,7 @@ function render(clean=false){
 }
 window.addEventListener('resize',()=>render())
 function select(o){
- sel=o;swap=false;tools.replaceChildren();tools.hidden=!o&&!pen
+ sel=o;tools.replaceChildren();tools.hidden=!pen
  $('draw').classList.toggle('on',pen)
  card.style.cursor=pen?'crosshair':o?'move':'default'
  const tool=(s,f)=>button(tools,s,f)
@@ -177,48 +208,87 @@ function select(o){
   for(const color of [dark,...colors.slice(0,5),'#fff']){
    let b=tool('',()=>{ink=color;select(null)});b.style.cssText='background:'+color+';padding:12px;margin:4px;outline:'+(ink===color?'2px solid #735':'none');b.ariaLabel='笔色 '+color
   }
-  tool('完成',()=>{pen=false;select(null)})
- }else if(o){
-  const change=f=>{remember();f();render()}
-  if(o.tag)tool('改标签',()=>openTags(o))
-  else if(o.text){tool('改字',()=>write(o));tool('换色',()=>change(()=>o.seed++))}
-  if(o.id!=null||o.path)tool('换石头',()=>{swap=true;tell('从滚动机挑一颗，原位替换')})
-  tool('−',()=>change(()=>o.k=Math.max(.32,o.k/1.17)));tool('＋',()=>change(()=>o.k=Math.min(4,o.k*1.17)))
-  tool('旋转',()=>change(()=>o.r+=Math.PI/12))
-  tool('删除',()=>{remember();items.splice(items.indexOf(o),1);select(null)})
-  tool('完成',()=>select(null))
  }
- if(o)tools.style.bottom=o.y>H/2?'auto':'5px'
- else tools.style.bottom='5px'
- tools.style.top=o&&o.y>H/2?'5px':'auto'
  render()
 }
 function add(data){
  remember();pen=false
  let i=items.length,o={x:90+i*127%300,y:105+i*97%360,k:data.id==null?1:[1.07,.76,.91,1.18,.68,.84,1,.78][data.id%8],r:0,...data}
- if(data.x==null&&!swap){
+ if(data.x==null){
   let best=-Infinity
   for(let y of [74,H-74,184,H-184,H/2])for(let x of [73,W-73,W/2,155,W-155]){
    let score=Math.min(180,...items.filter(a=>!a.line).map(a=>Math.hypot(Math.max(0,Math.abs(x-a.x)-a.w*a.k/2),Math.max(0,Math.abs(y-a.y)-a.h*a.k/2))))
    if(score>best){best=score;o.x=x;o.y=y}
   }
  }
- if(swap&&(data.id!=null||data.path)){let {x,y,k,r}=sel;Object.assign(o,{x,y,k,r});items[items.indexOf(sel)]=o}
- else items.push(o)
+ items.push(o)
  select(o)
 }
-$('letter').onclick=()=>{pen=false;select(null);write({x:W/2,y:H/2})}
-function write(o){editing=o;$('msg').value=o.text||'';$('write').showModal();$('msg').focus()}
-$('ok').onclick=()=>{
- let text=$('msg').value.trim();if(!text)return
- $('write').close()
- if(editing.text){remember();editing.text=text;select(editing)}
- else add({...editing,text,seed:Math.floor(Math.random()*6)})
- let o=sel
- o.x=Math.max(o.w/2,Math.min(W-o.w/2,o.x));o.y=Math.max(o.h/2,Math.min(H-o.h/2,o.y));select(o)
+function textLayout(text){
+ const cap=W-64,limit=H-80
+ let cols=12,rows
+ do{
+  rows=text.split('\n').flatMap(line=>{
+   const chars=Array.from(line),out=[]
+   for(let i=0;i<chars.length;i+=cols)out.push(chars.slice(i,i+cols).join(''))
+   return out.length?out:['']
+  })
+  if(rows.length*1.22*cap/cols<=limit||cols>=42)break
+  cols+=2
+ }while(true)
+ return {rows,size:Math.min(39,cap/Math.max(...rows.map(row=>Array.from(row).length),1),limit/rows.length/1.22)}
 }
-let wishes=['新的一年，陪你再试一次。','愿你伸手，刚好够到。','下个顶点见！','新年快乐，落地有垫，身边有你。'],wi=0
-$('wish').onclick=()=>$('msg').value=wishes[wi++%wishes.length]
+const msg=$('msg'),box=$('writing')
+let seed=0,wi=0
+function fitEditor(){
+ if(!editing)return
+ const scale=card.clientWidth/W
+ msg.style.fontSize=Math.max(17,Math.min(36,textLayout(msg.value).size*scale))+'px'
+ msg.style.height='auto'
+ msg.style.height=Math.min(msg.scrollHeight+3,card.clientHeight*.62,innerHeight*.42)+'px'
+ const margin=box.offsetHeight/2+4
+ box.style.top=Math.max(margin,Math.min(card.clientHeight-margin,editing.y*scale))+'px'
+ box.style.left='50%'
+ $('count').textContent=msg.value.length+' / 600'
+ msg.style.color=['#213f36','#225784','#813b1d','#126751','#633690','#9e3157'][seed%6]
+}
+function write(o){
+ pen=false;editing=o;seed=o.seed||0;select(null)
+ box.hidden=false;msg.value=o.text||''
+ $('letter').setAttribute('aria-pressed','true')
+ fitEditor();msg.focus();msg.setSelectionRange(msg.value.length,msg.value.length)
+}
+function finish(save=true){
+ if(!editing)return
+ const o=editing,text=msg.value.trim()
+ editing=null;box.hidden=true;$('letter').setAttribute('aria-pressed','false')
+ if(!save||!text){select(null);return}
+ if(items.includes(o)){
+  if(text!==o.text||o.seed!==seed){remember();Object.assign(o,{text,seed})}
+ }else add({...o,text,seed})
+ select(null)
+ const a=Math.abs(Math.cos(o.r)),b=Math.abs(Math.sin(o.r))
+ const w=o.w*a+o.h*b,h=o.h*a+o.w*b
+ o.k=Math.min(o.k,(W-16)/w,(H-16)/h)
+ o.x=Math.max(w*o.k/2,Math.min(W-w*o.k/2,o.x))
+ o.y=Math.max(h*o.k/2,Math.min(H-h*o.k/2,o.y))
+ render()
+}
+$('letter').setAttribute('aria-pressed','false')
+$('letter').onclick=()=>editing?finish():write({x:W/2,y:H/2})
+document.addEventListener('pointerdown',e=>{
+ if(editing&&!box.contains(e.target)&&!$('letter').contains(e.target))finish()
+},true)
+box.onfocusout=e=>{if(e.relatedTarget&&!box.contains(e.relatedTarget)&&e.relatedTarget!==$('letter'))finish()}
+msg.oninput=fitEditor
+window.addEventListener('resize',fitEditor)
+msg.onkeydown=e=>{
+ if(e.isComposing)return
+ if(e.key==='Escape'||(e.key==='Enter'&&(e.metaKey||e.ctrlKey))){e.preventDefault();finish(e.key!=='Escape')}
+}
+const wishes=['新的一年，陪你再试一次。','愿你伸手，刚好够到。','下个顶点见！','新年快乐，落地有垫，身边有你。']
+$('wish').onclick=()=>{msg.setRangeText(wishes[wi++%wishes.length].slice(0,600-msg.value.length),'end');fitEditor();msg.focus()}
+$('tint').onclick=()=>{seed=(seed+1)%6;fitEditor();msg.focus()}
 const touches=new Map()
 let pinch
 card.onpointerdown=e=>{
@@ -226,13 +296,16 @@ card.onpointerdown=e=>{
   touches.set(e.pointerId,[e.clientX,e.clientY]);card.setPointerCapture(e.pointerId)
   if(touches.size===2&&sel){
    const [a,b]=touches.values()
-   pinch={o:sel,k:sel.k,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))}
+   pinch={r:sel.r,angle:Math.atan2(a[1]-b[1],a[0]-b[0]),o:sel,k:sel.k,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))}
    drag=null;return
   }
  }
  if(!e.isPrimary)return
  let [x,y]=xy(e,card,W,H);card.setPointerCapture(e.pointerId)
  if(pen){remember();let line=[[x,y],[x+.1,y]];items.push({line,x:0,y:0,k:1,r:0,color:ink});drag={line};render();return}
+ if(sel&&turn&&Math.hypot(x-turn.x,y-turn.y)<turn.hit){
+  drag={o:sel,rotate:true,r:sel.r,angle:Math.atan2(y-sel.y,x-sel.x)};return
+ }
  if(sel&&knob&&Math.hypot(x-knob.x,y-knob.y)<knob.hit){
   let len=Math.hypot(knob.x-sel.x,knob.y-sel.y)||1
   drag={o:sel,scale:sel.k,dx:(knob.x-sel.x)/len,dy:(knob.y-sel.y)/len,x:e.clientX,y:e.clientY}
@@ -243,27 +316,49 @@ card.onpointerdown=e=>{
   return Math.abs(u*c+v*s)<a.w*a.k/2+5&&Math.abs(v*c-u*s)<a.h*a.k/2+5
  })
  if(!o){select(null);return}
- select(o);drag={o,x:x-o.x,y:y-o.y}
+ select(o);drag={o,x:x-o.x,y:y-o.y,startX:e.clientX,startY:e.clientY}
+}
+function outside(e){
+ const b=card.getBoundingClientRect()
+ return e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom
 }
 card.onpointermove=e=>{
  if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY])
  if(pinch&&touches.size>=2){
   const [a,b]=touches.values()
   if(!pinch.moved){remember();pinch.moved=true}
+  pinch.o.r=pinch.r+Math.atan2(a[1]-b[1],a[0]-b[0])-pinch.angle
   pinch.o.k=Math.max(.32,Math.min(4,pinch.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d))
   render();return
  }
  if(!drag||!e.isPrimary)return
  let [x,y]=xy(e,card,W,H)
  if(drag.line)drag.line.push([x,y])
- else{if(!drag.moved){remember();drag.moved=true}
- if(drag.scale)drag.o.k=Math.max(.32,Math.min(4,drag.scale+((e.clientX-drag.x)*drag.dx+(e.clientY-drag.y)*drag.dy)*W/card.clientWidth/Math.hypot(drag.o.w/2+4,drag.o.h/2+4)));else{drag.o.x=x-drag.x;drag.o.y=y-drag.y}}
+ else{
+ if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<4)return
+ if(!drag.moved){remember();drag.moved=true}
+ if(drag.rotate){
+  const b=card.getBoundingClientRect()
+  drag.o.r=drag.r+Math.atan2((e.clientY-b.top)*H/b.height-drag.o.y,(e.clientX-b.left)*W/b.width-drag.o.x)-drag.angle
+ }else
+ if(drag.scale)drag.o.k=Math.max(.32,Math.min(4,drag.scale+((e.clientX-drag.x)*drag.dx+(e.clientY-drag.y)*drag.dy)*W/card.clientWidth/Math.hypot(drag.o.w/2+4,drag.o.h/2+4)));else{
+  $('sheet').classList.toggle('out',outside(e))
+  drag.o.x=Math.max(0,Math.min(W,x-drag.x));drag.o.y=Math.max(0,Math.min(H,y-drag.y))}}
  render()
 }
 card.onpointercancel=card.onpointerup=e=>{
+ $('sheet').classList.remove('out')
  touches.delete(e.pointerId)
  if(pinch&&touches.size<2){pinch=null;return}
- if(e.isPrimary&&drag){if(drag.o)select(drag.o);drag=null}}
+ if(!e.isPrimary||!drag)return
+ const {o,moved,rotate,scale}=drag;drag=null
+ if(!o||e.type==='pointercancel')return
+ if(moved&&!rotate&&!scale&&outside(e)){
+  items.splice(items.indexOf(o),1);select(null);tell('已移除，可撤销');return
+ }
+ if(!moved&&!rotate&&!scale&&o.text){if(o.tag)openTags(o);else write(o);return}
+ select(o)
+}
 $('undo').onclick=()=>{if(undo.length){[bg,items,wide]=undo.pop();layout();select(null)}}
 $('draw').onclick=()=>{pen=!pen;select(null)}
 $('photo').onclick=()=>$('file').click()
@@ -280,8 +375,8 @@ $('bg').onclick=()=>{Array.from($('papers').children).forEach((b,i)=>b.setAttrib
 let currentTag
 function openTags(o){
  currentTag=o;$('tagValue').value=o?o.text:''
- $('marks').style.display=o?'none':'flex'
- $('tagForm').querySelector('button').textContent=o?'保存':'加标签'
+ $('markers').hidden=!!o
+ $('tagForm').querySelector('button').ariaLabel=o?'保存标签':'加入标签'
  $('signs').showModal();if(o)$('tagValue').focus()
 }
 $('mark').onclick=()=>openTags(null)
@@ -295,9 +390,9 @@ $('tagForm').onsubmit=e=>{
   add({tag:true,text,x:W/2,y,k:1,r:0,seed:0})
  }
  const half=sel.w*sel.k/2
- sel.x=Math.max(half,Math.min(W-half,sel.x));render()
+ sel.y=Math.min(H-sel.h*sel.k/2-6,sel.y);sel.x=Math.max(half,Math.min(W-half,sel.x));render()
 }
-for(let mark of ['START','左手','右手','起步脚','TOP','↗','V0','V1','V2','V3','V4','V5','V6','V7','V8'])button($('marks'),mark,()=>{add({mark});$('signs').close()})
+for(let mark of ['START','TOP','↗','左手','右手','起步脚','V0','V1','V2','V3','V4','V5','V6','V7','V8'])button($(mark.startsWith('V')?'grades':'marks'),mark,()=>{add({mark});$('signs').close()})
 for(let d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target.hasAttribute('data-close')||e.target===d)d.close()}
 async function png(){
  if(bg>=8&&!finishes[bg])throw Error('墙面尚未加载')
@@ -461,7 +556,7 @@ async function init(){
   if(!ghost)return
   ghost.remove();ghost=null;suppress=performance.now()+350
   if(e.type==='pointerup'&&document.elementFromPoint(e.clientX,e.clientY)===card){
-   let [x,y]=xy(e,card,W,H);swap=false;add({id,x,y})
+   let [x,y]=xy(e,card,W,H);add({id,x,y})
   }
  }
  }
