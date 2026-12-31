@@ -142,13 +142,40 @@ nav #send:hover,nav button.on,nav button[aria-pressed=true],body:has(#signs[open
 #sheet.out #card{outline:3px solid #c44323;opacity:.77}
 #sheet.out:after{content:'松手移除';position:absolute;top:45%;left:50%;transform:translateX(-50%);padding:10px 18px;background:#b73b22;color:white;border-radius:24px;pointer-events:none}
 @media (aspect-ratio > 1/1){#intro{background-image:url(panorama-v11.webp)}}
+
+/* Keep the paper and controls separate from the surrounding gym wall. */
+body{background-color:#fff3e2;background-image:linear-gradient(90deg,#fff5df24,#fff6e999 27%,#fff7ebaa 50%,#fff6e999 73%,#fff5df24),url(wall.webp);background-size:cover;background-position:center}
+main{--edge:max(12px,env(safe-area-inset-bottom));--gap:clamp(8px,1.4svh,22px);--top:max(12px,env(safe-area-inset-top));--logo:clamp(36px,5.6svh,64px);--rail:clamp(58px,8svh,80px);--buttons:54px;
+ --space:calc(100svh - var(--top) - var(--edge) - var(--logo) - var(--rail) - 12px - var(--buttons) - 3 * var(--gap));
+ gap:var(--gap);padding:var(--top) 0 var(--edge);justify-content:flex-start}
+#brand{height:var(--logo);width:auto;flex:none}
+#sheet,.wide #sheet{min-width:0;flex:none;margin-block:auto}
+#sheet{width:min(94vw,calc(var(--space) * .8),720px)}
+.wide #sheet{width:min(95vw,calc(var(--space) * 1.25),1120px)}
+#rail{height:var(--rail)}
+nav{background:none;box-shadow:none;padding:0;gap:clamp(9px,1.6vw,24px);width:min(97vw,664px);--key:min(49px,calc((97vw - 32px)/10))}
+.editors,.actions{display:flex;align-items:center;padding:5px;border-radius:20px;background:#fffaf3f7;box-shadow:0 4px 14px #49291126,inset 0 1px white,0 1px 2px #5330181a}
+.actions{flex:none;gap:2px}
+nav button,nav #direct,nav #send{height:calc(var(--buttons) - 10px)}
+@media(max-width:540px){
+ main{--buttons:48px;--gap:10px;--top:max(15px,env(safe-area-inset-top));--edge:max(16px,env(safe-area-inset-bottom))}
+ nav{--key:calc((97vw - 24px)/10);gap:9px}
+ .editors,.actions{padding:3px;border-radius:16px}
+ nav button,nav #direct,nav #send{height:42px}
+ body{background-image:linear-gradient(#fff6e994,#fff6e994),url(wall.webp)}
+}
+@media(max-height:650px){
+ main{--top:6px;--edge:max(6px,env(safe-area-inset-bottom));--gap:6px;--buttons:44px;--rail:46px}
+ #rail canvas{width:40px}
+}
+@media(max-height:560px){main{--logo:-6px}#brand{display:none}}
 </style>
 <div id="intro"><img class="word" src="grit.webp" alt="Shitou"></div><main>
 <img id="brand" src="grit.webp" alt="Shitou">
 <div id="sheet"><canvas id="card" width="1440" height="1800" aria-label="贺卡，使用底部文字工具写字"></canvas><div id="writing" hidden><textarea id="msg" aria-label="卡片文字" maxlength="600" placeholder="写给一起爬墙的人…" rows="1"></textarea><div><button id="wish">换一句</button><button id="tint" aria-label="换色"></button><small id="count"></small></div></div><div id="tools" hidden></div></div>
 <div id="tip" role="status"></div>
 <div id="machine"><button class="arrow" id="prev" aria-label="上一组岩点"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"/></svg></button><button class="arrow" id="next" aria-label="下一组岩点"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"/></svg></button><div id="rail" aria-label="岩点滚动机"></div></div>
-<nav aria-label="贺卡工具"><div class="editors"><button id="flip">横竖切换</button><button id="bg">墙面</button><button id="custom">画石头</button><button id="letter">写字</button><button id="draw">涂鸦</button><button id="photo">照片</button><button id="mark">路标与标签</button><button id="undo">撤销</button></div><button id="direct">复制图片</button><button id="send">分享</button></nav>
+<nav aria-label="贺卡工具"><div class="editors"><button id="flip">横竖切换</button><button id="bg">墙面</button><button id="custom">画石头</button><button id="letter">写字</button><button id="draw">涂鸦</button><button id="photo">照片</button><button id="mark">路标与标签</button><button id="undo">撤销</button></div><div class="actions" role="group" aria-label="复制与分享"><button id="direct">复制图片</button><button id="send">分享</button></div></nav>
 </main>
 <input type="file" hidden accept="image/*" id="file">
 <dialog id="modal"><h2>画一颗石头</h2><canvas id="pad" width="720" height="560"></canvas><p id="hint"></p><div class="row"><button id="close">取消</button><button id="clear">重画</button><button id="random">换色</button><button class="primary" id="add">放上去</button></div></dialog>
